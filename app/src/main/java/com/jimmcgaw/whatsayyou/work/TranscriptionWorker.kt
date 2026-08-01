@@ -51,6 +51,6 @@ class TranscriptionWorker(
     companion object {
         const val KEY_RECORD_ID = "record_id"
         private const val DEFAULT_LANGUAGE = "en-US"
-        private const val ENGINE_NAME = "SpeechRecognizer"
+        private const val ENGINE_NAME = "whisper.cpp base.en"
     }
 }

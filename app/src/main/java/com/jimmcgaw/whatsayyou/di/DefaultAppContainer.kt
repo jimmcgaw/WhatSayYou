@@ -10,8 +10,8 @@ import com.jimmcgaw.whatsayyou.data.AudioRecordRepository
 import com.jimmcgaw.whatsayyou.data.DefaultAudioRecordRepository
 import com.jimmcgaw.whatsayyou.playback.AudioPlayer
 import com.jimmcgaw.whatsayyou.playback.ExoPlayerAudioPlayer
-import com.jimmcgaw.whatsayyou.transcription.SherpaOnnxTranscriptionEngine
 import com.jimmcgaw.whatsayyou.transcription.TranscriptionEngine
+import com.jimmcgaw.whatsayyou.transcription.WhisperCppTranscriptionEngine
 import com.jimmcgaw.whatsayyou.work.TranscriptionScheduler
 import com.jimmcgaw.whatsayyou.work.WorkManagerTranscriptionScheduler
 
@@ -29,7 +29,7 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
     }
 
     override val transcriptionEngine: TranscriptionEngine by lazy {
-        SherpaOnnxTranscriptionEngine(context)
+        WhisperCppTranscriptionEngine(context)
     }
 
     override val transcriptionScheduler: TranscriptionScheduler by lazy {
