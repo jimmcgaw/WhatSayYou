@@ -5,8 +5,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +24,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -92,14 +95,29 @@ private fun ViewScreenContent(uiState: ViewUiState, viewModel: ViewViewModel, mo
             modifier = Modifier.fillMaxWidth(),
         )
 
-        Text(
-            text = if (uiState.transcriptionStatus == TranscriptionStatus.COMPLETED) {
-                uiState.transcript.orEmpty()
-            } else {
-                uiState.transcriptionStatus.name
-            },
-            modifier = Modifier.padding(top = 16.dp),
-        )
+        when (uiState.transcriptionStatus) {
+            TranscriptionStatus.COMPLETED -> {
+                Text(
+                    text = uiState.transcript.orEmpty(),
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+            }
+            TranscriptionStatus.IN_PROGRESS -> {
+                Row(
+                    modifier = Modifier.padding(top = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text("Transcribing...", modifier = Modifier.padding(start = 8.dp))
+                }
+            }
+            else -> {
+                Text(
+                    text = uiState.transcriptionStatus.name,
+                    modifier = Modifier.padding(top = 16.dp),
+                )
+            }
+        }
 
         IconButton(onClick = viewModel::onDeleteClick, modifier = Modifier.padding(top = 16.dp)) {
             Icon(Icons.Filled.Delete, contentDescription = "Delete recording")

@@ -13,6 +13,7 @@ WhatSayYou records audio, saves it to a local file, and transcribes it to text a
 - ExoPlayer / Media3 (audio playback)
 - `AudioRecord` (audio capture)
 - Manual dependency injection (no Hilt)
+- whisper.cpp (native, via NDK/CMake + JNI) — vendored as a git submodule at `third_party/whisper.cpp`; run `git submodule update --init --recursive` after cloning. Android Studio prompts to install NDK/CMake on first sync if missing.
 - Package: `com.jimmcgaw.whatsayyou`; minSdk 26, compileSdk/targetSdk latest stable
 
 ## Screens & Navigation
@@ -50,7 +51,7 @@ Single entity, `AudioRecordEntity`:
 | `recordedAt` | `Long` | Epoch millis, set at recording time |
 | `lastAccessedAt` | `Long` | Epoch millis, initialized to `recordedAt`, updated on playback start. Drives List sort order |
 | `durationMs` | `Long` | Captured when recording stops, avoids re-reading the file for display |
-| `transcriptionEngine` | `String?` | Which engine produced the transcript (e.g. `"SpeechRecognizer"`) — useful once multiple engines are tested |
+| `transcriptionEngine` | `String?` | Which engine produced the transcript (e.g. `"whisper.cpp base.en"`) — useful once multiple engines are tested |
 | `language` | `String?` | Locale used for that transcription |
 | `title` | `String?` | User-editable display name; falls back to a timestamp-based label when null |
 
@@ -67,7 +68,7 @@ interface TranscriptionEngine {
     suspend fun transcribe(audioFile: File, language: String): TranscriptionResult
 }
 ```
-Operates on a completed WAV file — never live audio — so it works the same way regardless of whether recording just finished or transcription is being retried later. The initial implementation wraps Android's `SpeechRecognizer`. Because `SpeechRecognizer` manages its own microphone session rather than accepting external audio, and later engines (whisper.cpp, sherpa-onnx, `AudioRecord`-based test harnesses) instead accept a file or buffer, the interface is intentionally file-based: every implementation reads from the already-persisted WAV file rather than being fed live audio, which keeps the contract uniform across engines.
+Operates on a completed WAV file — never live audio — so it works the same way regardless of whether recording just finished or transcription is being retried later. The current implementation, `WhisperCppTranscriptionEngine`, decodes the WAV to a float sample array in Kotlin and runs it through whisper.cpp's base.en model natively via JNI (source vendored as a git submodule, built via NDK/CMake — see Tech Stack). base.en is English-only, so the `language` parameter is accepted for interface compatibility but not passed to the native call. Other engines (sherpa-onnx, `AudioRecord`-based test harnesses) would instead accept a file or buffer; the interface is intentionally file-based so every implementation reads from the already-persisted WAV file rather than being fed live audio, keeping the contract uniform across engines.
 
 ### `AudioRecordRepository`
 Sole point of access to both Room and the filesystem. ViewModels depend on this, not on `AudioRecordDao` or `File` APIs directly. Responsibilities: CRUD on `AudioRecordEntity` rows, reading/writing/deleting the associated audio files, and updating `lastAccessedAt`.

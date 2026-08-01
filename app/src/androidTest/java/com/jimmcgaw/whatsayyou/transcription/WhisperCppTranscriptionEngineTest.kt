@@ -9,13 +9,13 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class SherpaOnnxTranscriptionEngineTest {
+class WhisperCppTranscriptionEngineTest {
 
     @Test
     fun transcribe_knownAudio_returnsExpectedText() = runBlocking {
         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
         val testContext = InstrumentationRegistry.getInstrumentation().context
-        val engine = SherpaOnnxTranscriptionEngine(appContext)
+        val engine = WhisperCppTranscriptionEngine(appContext)
 
         val tempFile = File(appContext.cacheDir, "test_0.wav")
         testContext.assets.open("test_wavs/0.wav").use { input ->
