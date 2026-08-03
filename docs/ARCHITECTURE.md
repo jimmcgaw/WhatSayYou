@@ -74,7 +74,9 @@ Operates on a completed WAV file — never live audio — so it works the same w
 Sole point of access to both Room and the filesystem. ViewModels depend on this, not on `AudioRecordDao` or `File` APIs directly. Responsibilities: CRUD on `AudioRecordEntity` rows, reading/writing/deleting the associated audio files, and updating `lastAccessedAt`.
 
 ### Transcription `CoroutineWorker`
-Enqueued via WorkManager after a recording is saved. Looks up the record by ID, calls `TranscriptionEngine.transcribe()`, and writes the result back through the Repository. Runs as a suspend function (`doWork()`), so the transcribe-then-persist sequence reads as plain sequential code. Durable across process death and app backgrounding. On failure, status is set to `FAILED` and the affected screen prompts the user to manually retry — no automatic retry policy for v1.
+Enqueued via WorkManager after a recording is saved. Looks up the record by ID, calls `TranscriptionEngine.transcribe()`, and writes the result back through the Repository. Runs as a suspend function (`doWork()`), so the transcribe-then-persist sequence reads as plain sequential code. On failure, status is set to `FAILED` and the affected screen prompts the user to manually retry — no automatic retry policy for v1.
+
+`TranscriptionScheduler.enqueueTranscription()` (`WorkManagerTranscriptionScheduler`) enqueues each record's work as **unique work** named `transcription-$recordId` with `ExistingWorkPolicy.KEEP`, so a record can never end up with two workers racing each other. `TranscriptionReconciler.reconcile()` — run once from `WhatSayYouApplication.onCreate()` — queries the Repository for every record still `PENDING` or `IN_PROGRESS` and re-enqueues each one; combined with `KEEP`, this makes the reconciliation call safe to run unconditionally on every app launch; if WorkManager already has live work for a record (e.g. it auto-rescheduled a job interrupted by process death), the re-enqueue is a no-op, and if nothing was ever scheduled (e.g. the process died between the DB insert and the original `enqueueTranscription()` call), the sweep starts it fresh. Since `TranscriptionEngine.transcribe()` re-reads the whole audio file each run and whisper.cpp has no checkpointing, an interrupted transcription is always **restarted** from scratch rather than resumed — there's no partial state to preserve.
 
 ## Data Flow
 
@@ -84,6 +86,7 @@ Enqueued via WorkManager after a recording is saved. Looks up the record by ID, 
 4. Worker calls `TranscriptionEngine.transcribe()`, then updates the row via the Repository (`transcript`, `transcriptionStatus = COMPLETED` or `FAILED`).
 5. List screen, observing the Repository's `Flow`, updates automatically — no polling or manual refresh.
 6. User taps a recording → View screen opens, `lastAccessedAt` updates, ExoPlayer loads the file for playback.
+7. On every app launch, `WhatSayYouApplication.onCreate()` runs `TranscriptionReconciler.reconcile()`, re-enqueueing transcription for any record still `PENDING` or `IN_PROGRESS` from a previous session (see Transcription `CoroutineWorker` above).
 
 ## Dependency Injection
 

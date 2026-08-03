@@ -12,6 +12,7 @@ import com.jimmcgaw.whatsayyou.playback.AudioPlayer
 import com.jimmcgaw.whatsayyou.playback.ExoPlayerAudioPlayer
 import com.jimmcgaw.whatsayyou.transcription.TranscriptionEngine
 import com.jimmcgaw.whatsayyou.transcription.WhisperCppTranscriptionEngine
+import com.jimmcgaw.whatsayyou.work.TranscriptionReconciler
 import com.jimmcgaw.whatsayyou.work.TranscriptionScheduler
 import com.jimmcgaw.whatsayyou.work.WorkManagerTranscriptionScheduler
 
@@ -34,6 +35,10 @@ class DefaultAppContainer(private val context: Context) : AppContainer {
 
     override val transcriptionScheduler: TranscriptionScheduler by lazy {
         WorkManagerTranscriptionScheduler(WorkManager.getInstance(context))
+    }
+
+    override val transcriptionReconciler: TranscriptionReconciler by lazy {
+        TranscriptionReconciler(audioRecordRepository, transcriptionScheduler)
     }
 
     override val audioPlayerFactory: () -> AudioPlayer = { ExoPlayerAudioPlayer(context) }

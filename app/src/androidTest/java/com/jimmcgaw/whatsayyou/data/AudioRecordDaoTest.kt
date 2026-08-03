@@ -27,10 +27,14 @@ class AudioRecordDaoTest {
         database.close()
     }
 
-    private fun record(recordedAt: Long, lastAccessedAt: Long) = AudioRecordEntity(
+    private fun record(
+        recordedAt: Long,
+        lastAccessedAt: Long,
+        transcriptionStatus: TranscriptionStatus = TranscriptionStatus.PENDING,
+    ) = AudioRecordEntity(
         audioFilePath = "/data/recordings/$recordedAt.wav",
         transcript = null,
-        transcriptionStatus = TranscriptionStatus.PENDING,
+        transcriptionStatus = transcriptionStatus,
         recordedAt = recordedAt,
         lastAccessedAt = lastAccessedAt,
         durationMs = 1_000,
@@ -58,5 +62,17 @@ class AudioRecordDaoTest {
         val records = dao.observeAllOrderedByLastAccessed().first()
 
         assert(records.map { it.lastAccessedAt } == listOf(300L, 200L, 100L))
+    }
+
+    @Test
+    fun getByStatuses_returnsOnlyMatchingRecords() = runTest {
+        dao.insert(record(recordedAt = 1, lastAccessedAt = 1, transcriptionStatus = TranscriptionStatus.PENDING))
+        dao.insert(record(recordedAt = 2, lastAccessedAt = 2, transcriptionStatus = TranscriptionStatus.IN_PROGRESS))
+        dao.insert(record(recordedAt = 3, lastAccessedAt = 3, transcriptionStatus = TranscriptionStatus.COMPLETED))
+        dao.insert(record(recordedAt = 4, lastAccessedAt = 4, transcriptionStatus = TranscriptionStatus.FAILED))
+
+        val incomplete = dao.getByStatuses(listOf(TranscriptionStatus.PENDING, TranscriptionStatus.IN_PROGRESS))
+
+        assert(incomplete.map { it.recordedAt }.toSet() == setOf(1L, 2L))
     }
 }

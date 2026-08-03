@@ -24,6 +24,9 @@ class DefaultAudioRecordRepository(private val dao: AudioRecordDao) : AudioRecor
 
     override suspend fun getById(id: Long): AudioRecordEntity? = dao.getById(id)
 
+    override suspend fun getIncompleteTranscriptions(): List<AudioRecordEntity> =
+        dao.getByStatuses(listOf(TranscriptionStatus.PENDING, TranscriptionStatus.IN_PROGRESS))
+
     override suspend fun update(record: AudioRecordEntity) = dao.update(record)
 
     override suspend fun deleteRecording(id: Long) {

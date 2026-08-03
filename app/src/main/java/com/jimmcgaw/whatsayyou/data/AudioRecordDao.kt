@@ -22,4 +22,7 @@ interface AudioRecordDao {
 
     @Query("SELECT * FROM audio_records ORDER BY lastAccessedAt DESC")
     fun observeAllOrderedByLastAccessed(): Flow<List<AudioRecordEntity>>
+
+    @Query("SELECT * FROM audio_records WHERE transcriptionStatus IN (:statuses)")
+    suspend fun getByStatuses(statuses: List<TranscriptionStatus>): List<AudioRecordEntity>
 }

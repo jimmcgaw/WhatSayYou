@@ -32,6 +32,11 @@ class FakeAudioRecordRepository(
 
     override suspend fun getById(id: Long): AudioRecordEntity? = records.value.find { it.id == id }
 
+    override suspend fun getIncompleteTranscriptions(): List<AudioRecordEntity> =
+        records.value.filter {
+            it.transcriptionStatus == TranscriptionStatus.PENDING || it.transcriptionStatus == TranscriptionStatus.IN_PROGRESS
+        }
+
     override suspend fun update(record: AudioRecordEntity) {
         records.value = records.value.map { if (it.id == record.id) record else it }
     }
